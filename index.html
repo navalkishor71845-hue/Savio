@@ -514,7 +514,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
-<script>
+<script type="module">
+    import { GoogleGenAI } from "@google/genai";
     const firebaseConfig = {
         apiKey: "AIzaSyBuXn6tX9tgcaFRu36nQODCCgMW1CHVf6s",
         authDomain: "savio-c419d.firebaseapp.com",
@@ -531,7 +532,7 @@
 
     // --- CONFIGURATION ---
     // User provided Gemini API Key
-    const GEMINI_API_KEY = "AIzaSyAu2NxpEp3i8iaekFl82Nvfa8TzQZKEVhk";
+    const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
     
     // --- STATE MANAGEMENT ---
     let currentUser = null;
@@ -1314,17 +1315,20 @@
     // --- GEMINI AI INTEGRATION ---
     async function callGeminiAPI(promptText) {
         try {
-            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
-            const response = await fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+            if (!GEMINI_API_KEY) {
+                throw new Error("API key is missing");
+            }
+            const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
+            const response = await ai.models.generateContent({
+                model: "gemini-3-flash-preview",
+                contents: promptText,
             });
-            const data = await response.json();
-            if(data.error) throw new Error(data.error.message);
-            return data.candidates[0].content.parts[0].text;
+            return response.text;
         } catch (error) {
             console.error("Gemini API Error:", error);
+            if (error.message && error.message.includes("429")) {
+                return "I'm currently offline due to high traffic (Rate Limit). Please try again later.";
+            }
             return "I'm currently offline. Please check your API key or internet connection.";
         }
     }
@@ -1388,6 +1392,22 @@
             container.appendChild(p);
         }
     }
+
+    window.togglePassword = togglePassword;
+    window.handleLogin = handleLogin;
+    window.navTo = navTo;
+    window.handleSignup = handleSignup;
+    window.toggleRoastMode = toggleRoastMode;
+    window.handleLogout = handleLogout;
+    window.saveExpense = saveExpense;
+    window.sendChatMessage = sendChatMessage;
+    window.showAddGoalModal = showAddGoalModal;
+    window.hideAddGoalModal = hideAddGoalModal;
+    window.saveGoal = saveGoal;
+    window.closeBudgetAlert = closeBudgetAlert;
+    window.closeMilestoneAlert = closeMilestoneAlert;
+    window.closeRoastAlert = closeRoastAlert;
+    window.selectObOption = selectObOption;
 </script>
 </body>
 </html>
