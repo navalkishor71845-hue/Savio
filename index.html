@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SAVIO - Student AI Budget Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <style>
+        :root {
+            --bg-dark: #0a0a0a;
+            --bg-card: #141414;
+            --gold-primary: #D4AF37;
+            --gold-light: #F3E5AB;
+            --gold-glow: rgba(212, 175, 55, 0.3);
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --danger: #ff4444;
+            --success: #00C851;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            background-color: #000;
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #app-container {
+            width: 100%;
+            max-width: 430px;
+            height: 100%;
+            background-color: var(--bg-dark);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 0 30px rgba(0,0,0,0.8);
+            overflow: hidden;
+        }
+
+        /* Particles Background */
+        #particles { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+        .particle { position: absolute; background: var(--gold-primary); border-radius: 50%; opacity: 0.2; animation: float 10s infinite linear; }
+        @keyframes float { 0% { transform: translateY(100vh) scale(0); opacity: 0; } 50% { opacity: 0.3; } 100% { transform: translateY(-10vh) scale(1); opacity: 0; } }
+
+        /* Screens */
+        .screen { display: none; flex: 1; overflow-y: auto; padding: 20px; padding-bottom: 80px; position: relative; z-index: 1; }
+        .screen.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Typography & Utilities */
+        h1, h2, h3 { color: var(--gold-light); font-weight: 600; }
+        .text-gold { color: var(--gold-primary); }
+        .text-muted { color: var(--text-muted); font-size: 0.9rem; }
+        .flex-between { display: flex; justify-content: space-between; align-items: center; }
+        .flex-center { display: flex; justify-content: center; align-items: center; flex-direction: column; }
+        .mt-2 { margin-top: 1rem; } .mb-2 { margin-bottom: 1rem; }
+
+        /* Cards & Inputs */
+        .card { background: var(--bg-card); border: 1px solid rgba(212, 175, 55, 0.1); border-radius: 16px; padding: 16px; margin-bottom: 16px; box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: transform 0.2s; }
+        .card.glow { box-shadow: 0 0 15px var(--gold-glow); border-color: rgba(212, 175, 55, 0.3); }
+        
+        input, select, textarea { width: 100%; background: #1a1a1a; border: 1px solid #333; color: white; padding: 14px; border-radius: 12px; margin-bottom: 16px; outline: none; transition: border 0.3s; }
+        input:focus, select:focus, textarea:focus { border-color: var(--gold-primary); box-shadow: 0 0 8px var(--gold-glow); }
+        
+        button.btn-primary { width: 100%; background: linear-gradient(135deg, var(--gold-primary), #B8860B); color: #000; border: none; padding: 14px; border-radius: 12px; font-weight: 700; font-size: 1rem; cursor: pointer; transition: transform 0.2s, box-shadow 0.2s; }
+        button.btn-primary:active { transform: scale(0.98); }
+        button.btn-outline { width: 100%; background: transparent; color: var(--gold-primary); border: 1px solid var(--gold-primary); padding: 14px; border-radius: 12px; font-weight: 600; margin-bottom: 10px; cursor: pointer; }
+
+        /* Splash Screen */
+        #splash-screen { justify-content: center; align-items: center; display: none; height: 100%; background-color: #080808; position: absolute; top: 0; left: 0; width: 100%; z-index: 1000; }
+        #splash-screen.active { display: flex; }
+        
+        .splash-content { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        
+        .diamond-logo { 
+            font-size: 4rem; 
+            color: #FFD700; 
+            filter: drop-shadow(0 0 20px rgba(255, 215, 0, 0.6)); 
+            opacity: 0;
+            animation: logoAppear 1s ease forwards, logoPulse 2s infinite alternate 1s, logoRotate 10s linear infinite 1s; 
+        }
+        
+        @keyframes logoAppear {
+            0% { opacity: 0; transform: scale(0.5); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+        @keyframes logoPulse {
+            0% { filter: drop-shadow(0 0 10px rgba(255, 215, 0, 0.4)); }
+            100% { filter: drop-shadow(0 0 30px rgba(255, 215, 0, 0.8)); }
+        }
+        @keyframes logoRotate {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .splash-title {
+            margin-top: 20px;
+            font-size: 2.5rem;
+            letter-spacing: 6px;
+            color: #FFD700;
+            display: flex;
+            overflow: hidden;
+        }
+        
+        .splash-letter {
+            opacity: 0;
+            transform: translateY(20px);
+            animation: letterAppear 0.5s ease forwards;
+            text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+        }
+        
+        @keyframes letterAppear {
+            0% { opacity: 0; transform: translateY(20px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        
+        .splash-letter:nth-child(1) { animation-delay: 0.5s; }
+        .splash-letter:nth-child(2) { animation-delay: 0.6s; }
+        .splash-letter:nth-child(3) { animation-delay: 0.7s; }
+        .splash-letter:nth-child(4) { animation-delay: 0.8s; }
+        .splash-letter:nth-child(5) { animation-delay: 0.9s; }
+
+        .splash-tagline {
+            margin-top: 15px;
+            color: #FDF5E6; /* Soft white/cream */
+            font-size: 1rem;
+            letter-spacing: 2px;
+            opacity: 0;
+            animation: fadeInTagline 1s ease forwards 1.5s;
+        }
+        
+        @keyframes fadeInTagline {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .splash-line {
+            width: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #FFD700, transparent);
+            margin-top: 20px;
+            animation: drawLine 1s ease forwards 2s;
+        }
+        
+        @keyframes drawLine {
+            0% { width: 0; opacity: 0; }
+            100% { width: 60%; opacity: 1; }
+        }
+
+        .splash-author {
+            margin-top: 15px;
+            color: #FFD700;
+            font-size: 1.1rem;
+            font-weight: bold;
+            font-style: italic;
+            opacity: 0;
+            letter-spacing: 1px;
+            animation: fadeInAuthor 1s ease forwards 2.5s;
+        }
+        
+        @keyframes fadeInAuthor {
+            0% { opacity: 0; }
+            100% { opacity: 0.8; }
+        }
+
+        /* Bottom Navigation */
+        #bottom-nav { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(20, 20, 20, 0.95); backdrop-filter: blur(10px); border-top: 1px solid rgba(212, 175, 55, 0.2); display: none; justify-content: space-around; padding: 12px 0; z-index: 10; }
+        .nav-item { color: var(--text-muted); text-align: center; font-size: 1.2rem; cursor: pointer; transition: color 0.3s; flex: 1; }
+        .nav-item span { display: block; font-size: 0.7rem; margin-top: 4px; }
+        .nav-item.active { color: var(--gold-primary); text-shadow: 0 0 10px var(--gold-glow); }
+        .nav-fab { background: linear-gradient(135deg, var(--gold-primary), #B8860B); color: #000; width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; margin-top: -25px; box-shadow: 0 5px 15px var(--gold-glow); border: 3px solid var(--bg-dark); }
+
+        /* Dashboard Specifics */
+        .balance-card { text-align: center; padding: 30px 20px; background: linear-gradient(180deg, rgba(212,175,55,0.1) 0%, rgba(20,20,20,0) 100%); border-radius: 24px; border: 1px solid rgba(212,175,55,0.2); }
+        .balance-amount { font-size: 2.5rem; font-weight: 700; color: var(--gold-light); margin: 10px 0; }
+        .expense-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #222; }
+        .expense-item:last-child { border-bottom: none; }
+        .expense-icon { width: 40px; height: 40px; border-radius: 10px; background: #222; display: flex; justify-content: center; align-items: center; color: var(--gold-primary); margin-right: 12px; }
+
+        /* Chat Specifics */
+        #chat-messages { height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; }
+        .message { max-width: 80%; padding: 12px 16px; border-radius: 16px; font-size: 0.95rem; line-height: 1.4; }
+        .msg-user { background: var(--gold-primary); color: #000; align-self: flex-end; border-bottom-right-radius: 4px; }
+        .msg-ai { background: var(--bg-card); border: 1px solid rgba(212,175,55,0.2); align-self: flex-start; border-bottom-left-radius: 4px; }
+        .chat-input-area { display: flex; gap: 10px; }
+        .chat-input-area input { margin-bottom: 0; flex: 1; }
+        .chat-input-area button { width: 50px; background: var(--gold-primary); color: #000; border: none; border-radius: 12px; cursor: pointer; }
+
+        /* Loading Overlay */
+        #loading-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 100; display: none; justify-content: center; align-items: center; }
+        .spinner { border: 4px solid rgba(212,175,55,0.3); border-top: 4px solid var(--gold-primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Onboarding Specifics */
+        .onboarding-container { display: flex; flex-direction: column; height: 100%; padding: 20px 0; }
+        .onboarding-progress-text { text-align: right; color: var(--gold-primary); font-size: 0.9rem; margin-bottom: 5px; font-weight: bold; }
+        .onboarding-progress-bar { width: 100%; height: 6px; background: #333; border-radius: 3px; margin-bottom: 30px; overflow: hidden; }
+        .onboarding-progress-fill { height: 100%; background: var(--gold-primary); width: 0%; transition: width 0.3s ease; }
+        .question-slide { display: none; animation: slideInRight 0.4s ease forwards; }
+        .question-slide.active { display: block; }
+        @keyframes slideInRight { from { opacity: 0; transform: translateX(30px); } to { opacity: 1; transform: translateX(0); } }
+        .option-card { background: var(--bg-card); border: 1px solid rgba(212,175,55,0.2); border-radius: 16px; padding: 16px; margin-bottom: 12px; display: flex; align-items: center; cursor: pointer; transition: all 0.2s; }
+        .option-card:hover, .option-card.selected { background: rgba(212,175,55,0.1); border-color: var(--gold-primary); transform: translateY(-2px); box-shadow: 0 4px 15px rgba(212,175,55,0.15); }
+        .option-emoji { font-size: 1.8rem; margin-right: 15px; width: 40px; text-align: center; }
+        .option-text { font-size: 1.05rem; font-weight: 500; }
+        .onboarding-done { text-align: center; display: none; flex-direction: column; justify-content: center; align-items: center; height: 80vh; animation: fadeIn 0.5s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .done-icon { font-size: 5rem; color: var(--gold-primary); margin-bottom: 20px; text-shadow: 0 0 30px var(--gold-glow); animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+        /* Streak Animation */
+        @keyframes flicker {
+            0% { transform: scale(1) rotate(-5deg); filter: drop-shadow(0 0 5px rgba(255, 100, 0, 0.5)); }
+            50% { transform: scale(1.1) rotate(5deg); filter: drop-shadow(0 0 15px rgba(255, 100, 0, 0.8)); }
+            100% { transform: scale(1) rotate(-5deg); filter: drop-shadow(0 0 5px rgba(255, 100, 0, 0.5)); }
+        }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+
+        /* Error Message */
+        .error-message {
+            color: var(--danger);
+            font-size: 0.85rem;
+            margin-top: 0;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(-10px);
+            transition: all 0.3s ease;
+            background: rgba(255, 68, 68, 0.1);
+            border: 1px solid rgba(255, 68, 68, 0.3);
+            padding: 0 10px;
+            border-radius: 8px;
+            max-height: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+        .error-message.show {
+            opacity: 1;
+            transform: translateY(0);
+            max-height: 50px;
+            padding: 10px;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="particles"></div>
+
+    <!-- 1. Splash Screen -->
+    <div id="splash-screen" class="screen active">
+        <div class="splash-content">
+            <i class="fa-solid fa-gem diamond-logo"></i>
+            <div class="splash-title">
+                <span class="splash-letter">S</span>
+                <span class="splash-letter">A</span>
+                <span class="splash-letter">V</span>
+                <span class="splash-letter">I</span>
+                <span class="splash-letter">O</span>
+            </div>
+            <p class="splash-tagline">Your Money. Your Wisdom.</p>
+            <div class="splash-line"></div>
+            <p class="splash-author">by Naval</p>
+        </div>
+    </div>
+
+    <!-- 2. Login Screen -->
+    <div id="login-screen" class="screen">
+        <div style="margin-top: 10vh; text-align: center; margin-bottom: 40px;">
+            <i class="fa-solid fa-gem text-gold" style="font-size: 3rem;"></i>
+            <h2 class="mt-2">Welcome Back</h2>
+            <p class="text-muted">Sign in to continue to Savio</p>
+        </div>
+        <div class="card glow">
+            <input type="email" id="login-email" placeholder="Email Address">
+            <div style="position: relative;">
+                <input type="password" id="login-password" placeholder="Password">
+                <i class="fa-solid fa-eye text-muted" id="toggle-pwd" style="position: absolute; right: 15px; top: 18px; cursor: pointer;" onclick="togglePassword('login-password')"></i>
+            </div>
+            <button class="btn-primary" onclick="handleLogin(event)">Login</button>
+            <div id="login-error" class="error-message"></div>
+        </div>
+        <div style="text-align: center; margin: 20px 0;">
+            <span class="text-muted">or continue with</span>
+        </div>
+        <button class="btn-outline"><i class="fa-brands fa-google"></i> Google</button>
+        <button class="btn-outline"><i class="fa-brands fa-apple"></i> Apple</button>
+        <p class="text-center mt-2 text-muted" style="text-align: center;">Don't have an account? <span class="text-gold" style="cursor: pointer;" onclick="navTo('signup-screen')">Sign Up</span></p>
+    </div>
+
+    <!-- 3. Signup Screen -->
+    <div id="signup-screen" class="screen">
+        <div style="margin-top: 5vh; text-align: center; margin-bottom: 30px;">
+            <h2>Create Account</h2>
+            <p class="text-muted">Start your financial journey</p>
+        </div>
+        <div class="card glow">
+            <input type="text" id="signup-name" placeholder="Full Name">
+            <input type="email" id="signup-email" placeholder="Email Address">
+            <input type="password" id="signup-password" placeholder="Password">
+            <input type="number" id="signup-budget" placeholder="Monthly Budget (₹)">
+            <button class="btn-primary" onclick="handleSignup()">Sign Up</button>
+        </div>
+        <p class="text-center mt-2 text-muted" style="text-align: center;">Already have an account? <span class="text-gold" style="cursor: pointer;" onclick="navTo('login-screen')">Login</span></p>
+    </div>
+
+    <!-- 3.5 Onboarding Screen -->
+    <div id="onboarding-screen" class="screen">
+        <div class="onboarding-container" id="onboarding-wizard">
+            <div class="onboarding-progress-text" id="ob-progress-text">1/7</div>
+            <div class="onboarding-progress-bar">
+                <div class="onboarding-progress-fill" id="ob-progress-fill"></div>
+            </div>
+            <div id="ob-questions-container">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+        <div class="onboarding-done" id="onboarding-done">
+            <i class="fa-solid fa-gem done-icon"></i>
+            <h2 style="color: var(--gold-light); margin-bottom: 10px;">SAVIO is ready for you!</h2>
+            <p class="text-muted">Personalizing your financial journey...</p>
+        </div>
+    </div>
+
+    <!-- 4. Dashboard Screen -->
+    <div id="dashboard-screen" class="screen">
+        <div class="flex-between mb-2">
+            <div>
+                <p class="text-muted">Good Morning,</p>
+                <h2 id="dash-name">Student</h2>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div id="roast-toggle-btn" style="width: 45px; height: 45px; border-radius: 50%; background: var(--gold-primary); display: flex; justify-content: center; align-items: center; color: #000; font-size: 1.2rem; cursor: pointer; transition: all 0.3s;" onclick="toggleRoastMode()" title="Toggle Roast Mode">
+                    <i class="fa-solid fa-fire-flame-curved"></i>
+                </div>
+                <div style="width: 45px; height: 45px; border-radius: 50%; background: var(--gold-primary); display: flex; justify-content: center; align-items: center; color: #000; font-weight: bold; font-size: 1.2rem; cursor: pointer;" onclick="handleLogout()">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </div>
+            </div>
+        </div>
+
+        <div class="streak-card glow mb-2" style="display: flex; align-items: center; padding: 12px 15px; background: linear-gradient(45deg, #1a1a1a, #2a1f00); border: 1px solid var(--gold-primary); border-radius: 12px;">
+            <div class="fire-icon" style="font-size: 1.8rem; margin-right: 15px; animation: flicker 1.5s infinite alternate;">🔥</div>
+            <div>
+                <h3 id="dash-streak-title" style="color: var(--gold-light); margin: 0; font-size: 1.1rem;">Start your streak today!</h3>
+                <p id="dash-streak-sub" class="text-muted" style="margin: 0; font-size: 0.85rem;">Daily budget: ₹0</p>
+            </div>
+        </div>
+
+        <div class="balance-card glow mb-2" style="position: relative;">
+            <div id="budget-warning-badge" style="display: none; position: absolute; top: 15px; right: 15px; font-size: 0.7rem; padding: 4px 8px; border-radius: 12px; font-weight: bold; background: rgba(212, 175, 55, 0.2); border: 1px solid var(--gold-primary); color: var(--gold-primary);">
+                <i class="fa-solid fa-triangle-exclamation"></i> <span id="budget-warning-text">Warning</span>
+            </div>
+            <p class="text-muted">Remaining Balance</p>
+            <div class="balance-amount" id="dash-balance">₹0</div>
+            <div style="width: 100%; height: 6px; background: #333; border-radius: 3px; margin-top: 15px; overflow: hidden;">
+                <div id="dash-progress" style="height: 100%; background: var(--gold-primary); width: 0%;"></div>
+            </div>
+            <p class="text-muted" style="font-size: 0.8rem; margin-top: 8px;" id="dash-spent-text">₹0 spent of ₹0</p>
+        </div>
+
+        <div class="card" style="background: linear-gradient(45deg, #1a1a1a, #2a2a2a); border-left: 4px solid var(--gold-primary);">
+            <div class="flex-between">
+                <h3 style="font-size: 1rem;"><i class="fa-solid fa-lightbulb text-gold"></i> AI Daily Tip</h3>
+                <i class="fa-solid fa-sparkles text-gold"></i>
+            </div>
+            <p class="text-muted mt-2" id="ai-daily-tip" style="font-size: 0.9rem; line-height: 1.4;">Loading your personalized financial tip...</p>
+        </div>
+
+        <div class="flex-between mt-2 mb-2">
+            <h3>Recent Expenses</h3>
+            <span class="text-gold" style="font-size: 0.9rem; cursor: pointer;" onclick="navTo('report-screen')">View All</span>
+        </div>
+        <div class="card" id="recent-expenses-list">
+            <!-- Populated by JS -->
+        </div>
+    </div>
+
+    <!-- 5. Add Expense Screen -->
+    <div id="add-expense-screen" class="screen">
+        <h2 class="mb-2 text-center">Add Expense</h2>
+        <div class="card glow">
+            <label class="text-muted">Amount (₹)</label>
+            <input type="number" id="exp-amount" placeholder="0.00" style="font-size: 2rem; font-weight: bold; color: var(--gold-light);">
+            
+            <label class="text-muted">Category</label>
+            <select id="exp-category">
+                <option value="Food">🍔 Food & Dining</option>
+                <option value="Travel">🚌 Travel</option>
+                <option value="Study">📚 Study Materials</option>
+                <option value="Shopping">🛍️ Shopping</option>
+                <option value="Entertainment">🎬 Entertainment</option>
+                <option value="Snacks">🍟 Snacks</option>
+                <option value="Health">💊 Health</option>
+                <option value="Other">✨ Other</option>
+            </select>
+
+            <label class="text-muted">Date</label>
+            <input type="date" id="exp-date">
+
+            <label class="text-muted">Note (Optional)</label>
+            <input type="text" id="exp-note" placeholder="What was this for?">
+
+            <button class="btn-primary mt-2" onclick="saveExpense()">Save Expense</button>
+        </div>
+    </div>
+
+    <!-- 6. AI Chat Screen -->
+    <div id="chat-screen" class="screen">
+        <h2 class="mb-2 text-center"><i class="fa-solid fa-robot text-gold"></i> Savio AI</h2>
+        <div class="card" style="flex: 1; display: flex; flex-direction: column; height: calc(100vh - 180px); padding: 10px;">
+            <div id="chat-messages">
+                <div class="message msg-ai">Hello! I'm Savio, your AI financial advisor. Ask me anything about your budget, savings, or spending habits!</div>
+            </div>
+            <div class="chat-input-area">
+                <input type="text" id="chat-input" placeholder="Ask about your finances...">
+                <button onclick="sendChatMessage()"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. Goals Screen -->
+    <div id="goals-screen" class="screen">
+        <h2 class="mb-2">Savings Goals</h2>
+        <div class="card glow" style="border-style: dashed; text-align: center; cursor: pointer;" onclick="showAddGoalModal()">
+            <i class="fa-solid fa-plus text-gold" style="font-size: 1.5rem; margin-bottom: 10px;"></i>
+            <p class="text-gold font-bold">Create New Goal</p>
+        </div>
+        <div id="goals-list">
+            <!-- Populated by JS -->
+        </div>
+        
+        <!-- Add Goal Form (Hidden by default) -->
+        <div id="add-goal-form" class="card" style="display: none;">
+            <h3 class="mb-2">New Goal</h3>
+            <input type="text" id="goal-emoji" placeholder="Emoji (e.g. 📱)" maxlength="2">
+            <input type="text" id="goal-name" placeholder="Goal Name (e.g. New Phone)">
+            <input type="number" id="goal-target" placeholder="Target Amount (₹)">
+            <input type="date" id="goal-date">
+            <div class="flex-between">
+                <button class="btn-outline" style="width: 48%;" onclick="hideAddGoalModal()">Cancel</button>
+                <button class="btn-primary" style="width: 48%;" onclick="saveGoal()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 8. Monthly Report Screen -->
+    <div id="report-screen" class="screen">
+        <h2 class="mb-2 text-center">Monthly Report</h2>
+        <div class="card glow" style="padding: 20px 10px;">
+            <div style="position: relative; height: 300px; width: 100%;">
+                <canvas id="expenseChart"></canvas>
+            </div>
+        </div>
+        <div class="card">
+            <h3 class="mb-2"><i class="fa-solid fa-wand-magic-sparkles text-gold"></i> AI Financial Summary</h3>
+            <p class="text-muted" id="ai-report-summary" style="font-size: 0.9rem; line-height: 1.5;">Analyzing your spending patterns...</p>
+        </div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <div id="bottom-nav">
+        <div class="nav-item active" onclick="navTo('dashboard-screen', this)"><i class="fa-solid fa-house"></i><span>Home</span></div>
+        <div class="nav-item" onclick="navTo('report-screen', this)"><i class="fa-solid fa-chart-pie"></i><span>Report</span></div>
+        <div class="nav-item nav-fab" onclick="navTo('add-expense-screen', this)"><i class="fa-solid fa-plus"></i></div>
+        <div class="nav-item" onclick="navTo('goals-screen', this)"><i class="fa-solid fa-bullseye"></i><span>Goals</span></div>
+        <div class="nav-item" onclick="navTo('chat-screen', this)"><i class="fa-solid fa-comment-dots"></i><span>Chat</span></div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay">
+        <div class="spinner"></div>
+    </div>
+
+    <!-- Budget Alert Popup -->
+    <div id="budget-alert-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 150; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s ease; backdrop-filter: blur(5px);">
+        <div class="card" style="width: 85%; transform: scale(0.9); transition: transform 0.3s ease; text-align: center; border: 1px solid var(--gold-primary); box-shadow: 0 0 30px rgba(212, 175, 55, 0.2);" id="budget-alert-box">
+            <div style="font-size: 3.5rem; margin-bottom: 15px; text-shadow: 0 0 20px rgba(255,255,255,0.2);" id="budget-alert-icon">⚠️</div>
+            <h2 style="color: var(--gold-light); margin-bottom: 10px; font-size: 1.5rem;" id="budget-alert-title">Budget Alert</h2>
+            <p class="text-muted" style="margin-bottom: 25px; font-size: 1.05rem; line-height: 1.5;" id="budget-alert-msg">Half your budget is gone!</p>
+            <button class="btn-primary" onclick="closeBudgetAlert()" style="font-weight: bold; letter-spacing: 1px;">Dismiss</button>
+        </div>
+    </div>
+
+    <!-- Milestone Popup -->
+    <div id="milestone-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 200; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s ease; backdrop-filter: blur(8px);">
+        <div class="card" style="width: 85%; transform: scale(0.8); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); text-align: center; border: 2px solid var(--gold-primary); box-shadow: 0 0 40px rgba(212, 175, 55, 0.4); background: linear-gradient(135deg, #1a1a1a, #2a1f00);" id="milestone-box">
+            <div style="font-size: 4rem; margin-bottom: 10px; animation: pulse 1.5s infinite;" id="milestone-icon">🏆</div>
+            <h2 style="color: var(--gold-light); margin-bottom: 10px; font-size: 1.8rem;" id="milestone-title">LEGEND!</h2>
+            <p class="text-muted" style="margin-bottom: 25px; font-size: 1.1rem; color: #fff;" id="milestone-msg">30 day streak!</p>
+            <button class="btn-primary" onclick="closeMilestoneAlert()" style="font-weight: bold; font-size: 1.1rem;">Awesome!</button>
+        </div>
+    </div>
+
+    <!-- Roast Alert Popup -->
+    <div id="roast-alert-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 210; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s ease; backdrop-filter: blur(5px);">
+        <div class="card" style="width: 85%; transform: scale(0.9); transition: transform 0.3s ease; text-align: center; border: 1px solid var(--gold-primary); box-shadow: 0 0 30px rgba(212, 175, 55, 0.3); background: linear-gradient(135deg, #1a1a1a, #2a1f00);" id="roast-alert-box">
+            <div style="font-size: 4rem; margin-bottom: 15px; animation: bounce 1s infinite;" id="roast-alert-icon">😂</div>
+            <h2 style="color: var(--gold-light); margin-bottom: 10px; font-size: 1.5rem;">Savio AI Roast</h2>
+            <p class="text-muted" style="margin-bottom: 25px; font-size: 1.1rem; line-height: 1.5; color: #fff;" id="roast-alert-msg">Bhai itna khana?</p>
+            <button class="btn-primary" onclick="closeRoastAlert()" style="font-weight: bold; letter-spacing: 1px;">Okay okay I'll stop 😅</button>
+        </div>
+    </div>
+
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyBuXn6tX9tgcaFRu36nQODCCgMW1CHVf6s",
+        authDomain: "savio-c419d.firebaseapp.com",
+        projectId: "savio-c419d",
+        storageBucket: "savio-c419d.firebasestorage.app",
+        messagingSenderId: "1072273790478",
+        appId: "1:1072273790478:web:14d947742e7c2c00034e5f",
+        measurementId: "G-D47LTDH9CJ"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const auth = firebase.auth();
+    const db = firebase.firestore();
+
+    // --- CONFIGURATION ---
+    // User provided Gemini API Key
+    const GEMINI_API_KEY = "AIzaSyAu2NxpEp3i8iaekFl82Nvfa8TzQZKEVhk";
+    
+    // --- STATE MANAGEMENT ---
+    let currentUser = null;
+    let expenses = [];
+    let goals = [];
+    let chartInstance = null;
+    let unsubExpenses = null;
+    let unsubGoals = null;
+    let lastAlertedThreshold = -1;
+
+    // Make functions globally available for inline HTML handlers
+    window.navTo = navTo;
+    window.togglePassword = togglePassword;
+    window.handleLogin = handleLogin;
+    window.handleSignup = handleSignup;
+    window.handleLogout = handleLogout;
+    window.saveExpense = saveExpense;
+    window.showAddGoalModal = showAddGoalModal;
+    window.hideAddGoalModal = hideAddGoalModal;
+    window.saveGoal = saveGoal;
+    window.sendChatMessage = sendChatMessage;
+    window.closeBudgetAlert = closeBudgetAlert;
+    window.selectObOption = selectObOption;
+    window.closeMilestoneAlert = closeMilestoneAlert;
+    window.toggleRoastMode = toggleRoastMode;
+    window.closeRoastAlert = closeRoastAlert;
+
+    // --- INITIALIZATION ---
+    let authResolved = false;
+    let splashDone = false;
+
+    auth.onAuthStateChanged(async (user) => {
+        if (user) {
+            const userDoc = await db.collection("users").doc(user.uid).get();
+            if (userDoc.exists) {
+                currentUser = { uid: user.uid, ...userDoc.data() };
+                setupRealtimeListeners(user.uid);
+            }
+        } else {
+            currentUser = null;
+            expenses = [];
+            goals = [];
+            if (unsubExpenses) unsubExpenses();
+            if (unsubGoals) unsubGoals();
+        }
+        authResolved = true;
+        checkSplashAndAuth();
+    });
+
+    window.onload = () => {
+        createParticles();
+        document.getElementById('exp-date').valueAsDate = new Date();
+        
+        setTimeout(() => {
+            splashDone = true;
+            checkSplashAndAuth();
+        }, 3000);
+    };
+
+    function checkSplashAndAuth() {
+        if (splashDone && authResolved) {
+            setTimeout(() => {
+                if (currentUser) {
+                    if (!currentUser.onboardingCompleted) {
+                        navTo('onboarding-screen');
+                        document.getElementById('bottom-nav').style.display = 'none';
+                        startOnboarding();
+                    } else {
+                        navTo('dashboard-screen');
+                        document.getElementById('bottom-nav').style.display = 'flex';
+                        updateDashboard();
+                    }
+                } else {
+                    navTo('login-screen');
+                    document.getElementById('bottom-nav').style.display = 'none';
+                }
+            }, 500);
+        }
+    }
+
+    function setupRealtimeListeners(uid) {
+        if (unsubExpenses) unsubExpenses();
+        if (unsubGoals) unsubGoals();
+
+        unsubExpenses = db.collection("users").doc(uid).collection("expenses").onSnapshot((snapshot) => {
+            expenses = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            updateDashboard();
+            if (document.getElementById('report-screen').classList.contains('active')) generateReport();
+        });
+
+        unsubGoals = db.collection("users").doc(uid).collection("goals").onSnapshot((snapshot) => {
+            goals = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+            if (document.getElementById('goals-screen').classList.contains('active')) renderGoals();
+        });
+    }
+
+    // --- NAVIGATION ---
+    function navTo(screenId, navElement = null) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+        
+        if (navElement && navElement.classList.contains('nav-item')) {
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            if(!navElement.classList.contains('nav-fab')) navElement.classList.add('active');
+        }
+
+        // Screen specific logic
+        if (screenId === 'dashboard-screen') updateDashboard();
+        if (screenId === 'report-screen') generateReport();
+        if (screenId === 'goals-screen') renderGoals();
+    }
+
+    function showLoading(show) {
+        document.getElementById('loading-overlay').style.display = show ? 'flex' : 'none';
+    }
+
+    function togglePassword(id) {
+        const input = document.getElementById(id);
+        input.type = input.type === 'password' ? 'text' : 'password';
+    }
+
+    // --- AUTHENTICATION ---
+    let loginErrorTimeout;
+    function showLoginError(msg) {
+        const errEl = document.getElementById('login-error');
+        errEl.innerText = msg;
+        errEl.classList.add('show');
+        clearTimeout(loginErrorTimeout);
+        loginErrorTimeout = setTimeout(() => {
+            errEl.classList.remove('show');
+        }, 4000);
+    }
+
+    async function handleLogin(event) {
+        if (event) event.preventDefault();
+        const email = document.getElementById('login-email').value;
+        const password = document.getElementById('login-password').value;
+        if(!email || !password) {
+            showLoginError("Please fill in all fields");
+            return;
+        }
+        
+        showLoading(true);
+        try {
+            await auth.signInWithEmailAndPassword(email, password);
+            showLoading(false);
+            // onAuthStateChanged will handle navigation
+        } catch (error) {
+            showLoading(false);
+            if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+                showLoginError("Incorrect password. Please try again");
+            } else if (error.code === 'auth/user-not-found') {
+                showLoginError("No account found with this email");
+            } else {
+                showLoginError("Incorrect password. Please try again");
+            }
+        }
+    }
+
+    async function handleSignup() {
+        const name = document.getElementById('signup-name').value;
+        const email = document.getElementById('signup-email').value;
+        const password = document.getElementById('signup-password').value;
+        const budget = document.getElementById('signup-budget').value;
+        if(!name || !email || !password || !budget) return alert("Please fill all fields");
+        
+        showLoading(true);
+        try {
+            const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+            await db.collection("users").doc(userCredential.user.uid).set({
+                name: name,
+                budget: parseFloat(budget),
+                createdAt: new Date().toISOString()
+            });
+            showLoading(false);
+            // onAuthStateChanged will handle navigation
+        } catch (error) {
+            showLoading(false);
+            alert("Signup Failed: " + error.message);
+        }
+    }
+
+    async function handleLogout() {
+        showLoading(true);
+        try {
+            await auth.signOut();
+            showLoading(false);
+            // onAuthStateChanged will handle navigation
+        } catch (error) {
+            showLoading(false);
+            alert("Logout Failed: " + error.message);
+        }
+    }
+
+    // --- ONBOARDING LOGIC ---
+    const onboardingQuestions = [
+        { id: 'q1', title: 'Who are you?', options: [ { emoji: '🏫', text: 'School Student' }, { emoji: '🎒', text: 'College Student' }, { emoji: '🎓', text: 'University Student' }, { emoji: '💼', text: 'Working Professional' } ] },
+        { id: 'q2', title: 'Which class or year?', options: [ { emoji: '📚', text: 'Class 9-10' }, { emoji: '📖', text: 'Class 11-12' }, { emoji: '🎓', text: 'College 1st-2nd year' }, { emoji: '🎓', text: 'College 3rd+ year' } ] },
+        { id: 'q3', title: 'Monthly income/allowance?', options: [ { emoji: '🪙', text: 'Under ₹1000' }, { emoji: '💵', text: '₹1000-3000' }, { emoji: '💸', text: '₹3000-5000' }, { emoji: '💰', text: '₹5000+' } ] },
+        { id: 'q4', title: 'Where does money come from?', options: [ { emoji: '👨‍👩‍👦', text: 'Parents pocket money' }, { emoji: '🍔', text: 'Part time job' }, { emoji: '💻', text: 'Freelancing' }, { emoji: '🎓', text: 'Scholarship' } ] },
+        { id: 'q5', title: 'Biggest spending area?', options: [ { emoji: '🍕', text: 'Food & Snacks' }, { emoji: '🚌', text: 'Transport' }, { emoji: '🛍️', text: 'Shopping' }, { emoji: '🎬', text: 'Entertainment' } ] },
+        { id: 'q6', title: 'Main savings goal?', options: [ { emoji: '📱', text: 'Buy a gadget' }, { emoji: '🏦', text: 'Emergency fund' }, { emoji: '✈️', text: 'Travel' }, { emoji: '🤷', text: 'No specific goal' } ] },
+        { id: 'q7', title: 'Budget style?', options: [ { emoji: '📊', text: 'Strict tracker' }, { emoji: '⚖️', text: 'Moderate' }, { emoji: '🛋️', text: 'Chill spender' } ] }
+    ];
+    let currentObIndex = 0;
+    let obAnswers = {};
+
+    function startOnboarding() {
+        currentObIndex = 0;
+        obAnswers = {};
+        document.getElementById('onboarding-wizard').style.display = 'flex';
+        document.getElementById('onboarding-done').style.display = 'none';
+        renderObQuestion();
+    }
+
+    function renderObQuestion() {
+        const q = onboardingQuestions[currentObIndex];
+        document.getElementById('ob-progress-text').innerText = `${currentObIndex + 1}/${onboardingQuestions.length}`;
+        document.getElementById('ob-progress-fill').style.width = `${((currentObIndex + 1) / onboardingQuestions.length) * 100}%`;
+        
+        let html = `<div class="question-slide active">
+            <h2 style="margin-bottom: 25px; font-size: 1.5rem;">${q.title}</h2>`;
+        
+        q.options.forEach((opt) => {
+            html += `<div class="option-card" onclick="selectObOption('${q.id}', '${opt.text}')">
+                <div class="option-emoji">${opt.emoji}</div>
+                <div class="option-text">${opt.text}</div>
+            </div>`;
+        });
+        html += `</div>`;
+        document.getElementById('ob-questions-container').innerHTML = html;
+    }
+
+    async function selectObOption(qId, answer) {
+        obAnswers[qId] = answer;
+        
+        const cards = document.querySelectorAll('#ob-questions-container .option-card');
+        cards.forEach(c => {
+            if(c.innerText.includes(answer)) c.classList.add('selected');
+        });
+
+        setTimeout(async () => {
+            if (currentObIndex < onboardingQuestions.length - 1) {
+                currentObIndex++;
+                renderObQuestion();
+            } else {
+                document.getElementById('onboarding-wizard').style.display = 'none';
+                document.getElementById('onboarding-done').style.display = 'flex';
+                
+                try {
+                    await db.collection("users").doc(currentUser.uid).update({
+                        onboardingCompleted: true,
+                        onboardingAnswers: obAnswers
+                    });
+                    currentUser.onboardingCompleted = true;
+                    currentUser.onboardingAnswers = obAnswers;
+                    
+                    setTimeout(() => {
+                        navTo('dashboard-screen');
+                        document.getElementById('bottom-nav').style.display = 'flex';
+                        updateDashboard();
+                    }, 2500);
+                } catch (e) {
+                    console.error("Error saving onboarding:", e);
+                    setTimeout(() => {
+                        navTo('dashboard-screen');
+                        document.getElementById('bottom-nav').style.display = 'flex';
+                        updateDashboard();
+                    }, 1000);
+                }
+            }
+        }, 300);
+    }
+
+    function generatePersonalizedTip() {
+        const tipEl = document.getElementById('ai-daily-tip');
+        if (!currentUser || !currentUser.onboardingAnswers) {
+            tipEl.innerText = "Track your expenses daily to stay on top of your budget!";
+            return;
+        }
+        const ans = currentUser.onboardingAnswers;
+        let tip = "Track your expenses daily to stay on top of your budget!";
+        
+        if (ans.q5 === 'Food & Snacks') {
+            tip = `Since you spend a lot on Food & Snacks, try setting a weekly limit for eating out to save for your ${ans.q6 !== 'No specific goal' ? ans.q6.toLowerCase() : 'future goals'}.`;
+        } else if (ans.q5 === 'Shopping') {
+            tip = `Shopping is your biggest expense. Apply the 24-hour rule before buying non-essentials to reach your ${ans.q6 !== 'No specific goal' ? ans.q6.toLowerCase() : 'savings'} goal faster!`;
+        } else if (ans.q7 === 'Chill spender') {
+            tip = `As a chill spender, automating your savings right when you get your ${ans.q4.toLowerCase()} is the easiest way to build wealth.`;
+        } else if (ans.q6 === 'Emergency fund') {
+            tip = `Building an emergency fund is smart! Try to save at least 20% of your ${ans.q3} allowance before spending on ${ans.q5.toLowerCase()}.`;
+        } else {
+            tip = `As a ${ans.q1.toLowerCase()}, managing your ${ans.q4.toLowerCase()} wisely will help you achieve your goal to ${ans.q6.toLowerCase()}.`;
+        }
+        
+        tipEl.innerText = tip;
+    }
+
+    // --- CORE LOGIC ---
+    function showBudgetAlert(icon, title, msg) {
+        document.getElementById('budget-alert-icon').innerText = icon;
+        document.getElementById('budget-alert-title').innerText = title;
+        document.getElementById('budget-alert-msg').innerText = msg;
+        
+        const overlay = document.getElementById('budget-alert-overlay');
+        const box = document.getElementById('budget-alert-box');
+        
+        overlay.style.display = 'flex';
+        // Trigger reflow
+        void overlay.offsetWidth;
+        overlay.style.opacity = '1';
+        box.style.transform = 'scale(1)';
+    }
+
+    function closeBudgetAlert() {
+        const overlay = document.getElementById('budget-alert-overlay');
+        const box = document.getElementById('budget-alert-box');
+        
+        overlay.style.opacity = '0';
+        box.style.transform = 'scale(0.9)';
+        setTimeout(() => {
+            overlay.style.display = 'none';
+        }, 300);
+    }
+
+    function showMilestoneAlert(icon, title, msg) {
+        document.getElementById('milestone-icon').innerText = icon;
+        document.getElementById('milestone-title').innerText = title;
+        document.getElementById('milestone-msg').innerText = msg;
+        
+        const overlay = document.getElementById('milestone-overlay');
+        const box = document.getElementById('milestone-box');
+        
+        overlay.style.display = 'flex';
+        void overlay.offsetWidth;
+        overlay.style.opacity = '1';
+        box.style.transform = 'scale(1)';
+    }
+
+    function closeMilestoneAlert() {
+        const overlay = document.getElementById('milestone-overlay');
+        const box = document.getElementById('milestone-box');
+        
+        overlay.style.opacity = '0';
+        box.style.transform = 'scale(0.8)';
+        setTimeout(() => {
+            overlay.style.display = 'none';
+        }, 400);
+    }
+
+    async function toggleRoastMode() {
+        if (!currentUser) return;
+        const newMode = currentUser.roastMode === false ? true : false;
+        currentUser.roastMode = newMode;
+        
+        updateRoastToggleUI();
+        
+        try {
+            await db.collection("users").doc(currentUser.uid).update({ roastMode: newMode });
+        } catch (e) {
+            console.error("Failed to update roast mode", e);
+        }
+    }
+
+    function updateRoastToggleUI() {
+        const btn = document.getElementById('roast-toggle-btn');
+        if (!btn || !currentUser) return;
+        
+        const isRoastOn = currentUser.roastMode !== false;
+        if (isRoastOn) {
+            btn.style.background = 'var(--gold-primary)';
+            btn.style.color = '#000';
+            btn.innerHTML = '<i class="fa-solid fa-fire-flame-curved"></i>';
+        } else {
+            btn.style.background = 'var(--bg-card)';
+            btn.style.color = 'var(--gold-primary)';
+            btn.innerHTML = '<i class="fa-solid fa-fire-flame-curved" style="opacity: 0.5;"></i>';
+        }
+    }
+
+    function showRoastAlert(icon, msg) {
+        document.getElementById('roast-alert-icon').innerText = icon;
+        document.getElementById('roast-alert-msg').innerText = msg;
+        
+        const overlay = document.getElementById('roast-alert-overlay');
+        const box = document.getElementById('roast-alert-box');
+        
+        overlay.style.display = 'flex';
+        void overlay.offsetWidth;
+        overlay.style.opacity = '1';
+        box.style.transform = 'scale(1)';
+    }
+
+    function closeRoastAlert() {
+        const overlay = document.getElementById('roast-alert-overlay');
+        const box = document.getElementById('roast-alert-box');
+        
+        overlay.style.opacity = '0';
+        box.style.transform = 'scale(0.9)';
+        setTimeout(() => {
+            overlay.style.display = 'none';
+        }, 300);
+    }
+
+    function formatCurrency(amount) {
+        return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(amount);
+    }
+
+    async function saveExpense() {
+        const amount = parseFloat(document.getElementById('exp-amount').value);
+        const category = document.getElementById('exp-category').value;
+        const date = document.getElementById('exp-date').value;
+        const note = document.getElementById('exp-note').value;
+
+        if (!amount || !date) return alert("Please enter amount and date");
+
+        // --- ROAST LOGIC EVALUATION ---
+        const isRoastModeOn = currentUser.roastMode !== false;
+        let roastTriggered = null;
+
+        if (isRoastModeOn) {
+            const totalSpent = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+            const newTotal = totalSpent + amount;
+            const budget = currentUser.budget;
+            
+            if (totalSpent < budget && newTotal >= budget) {
+                roastTriggered = { msg: 'Game over! Wallet ne surrender kar diya! 🏳️', icon: '💀' };
+            } else {
+                const today = new Date().toISOString().split('T')[0];
+                if (date === today) {
+                    const spentToday = expenses.filter(e => e.date === today).reduce((sum, e) => sum + e.amount, 0);
+                    if (spentToday < budget * 0.5 && (spentToday + amount) >= budget * 0.5) {
+                        roastTriggered = { msg: 'Ek hi din mein aadha budget? Bhai slow down! 😂', icon: '💸' };
+                    }
+                }
+            }
+            
+            if (!roastTriggered) {
+                const catSpent = expenses.filter(e => e.category === category).reduce((sum, e) => sum + e.amount, 0);
+                const threshold = budget * 0.25;
+                if (catSpent < threshold && (catSpent + amount) >= threshold) {
+                    if (category === 'Food') roastTriggered = { msg: 'Bhai itna khana? Pet hai ya black hole? 😂', icon: '🍔' };
+                    else if (category === 'Shopping') roastTriggered = { msg: 'Amazon tera baap ka company hai kya? 😂', icon: '🛍️' };
+                    else if (category === 'Entertainment') roastTriggered = { msg: 'Netflix, Spotify aur kya kya? Investor hai kya inka? 😂', icon: '🎬' };
+                    else if (category === 'Transport') roastTriggered = { msg: 'Itna Uber? Helicopter le le seedha! 😂', icon: '🚁' };
+                }
+            }
+        }
+        // ------------------------------
+
+        showLoading(true);
+        try {
+            await db.collection("users").doc(currentUser.uid).collection("expenses").add({
+                amount, category, date, note, createdAt: new Date().toISOString()
+            });
+            
+            document.getElementById('exp-amount').value = '';
+            document.getElementById('exp-note').value = '';
+            
+            showLoading(false);
+            navTo('dashboard-screen');
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            document.querySelectorAll('.nav-item')[0].classList.add('active');
+
+            if (roastTriggered) {
+                setTimeout(() => {
+                    showRoastAlert(roastTriggered.icon, roastTriggered.msg);
+                }, 500);
+            }
+        } catch (error) {
+            showLoading(false);
+            alert("Failed to save expense: " + error.message);
+        }
+    }
+
+    function updateDashboard() {
+        if(!currentUser) return;
+        document.getElementById('dash-name').innerText = currentUser.name;
+        
+        updateRoastToggleUI();
+
+        const totalSpent = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+        const remaining = currentUser.budget - totalSpent;
+        const progressPct = Math.min((totalSpent / currentUser.budget) * 100, 100);
+
+        // Daily Streak Logic
+        const dailyBudget = currentUser.budget / 30;
+        let currentStreak = 0;
+        
+        const expensesByDate = {};
+        expenses.forEach(e => {
+            if (!expensesByDate[e.date]) expensesByDate[e.date] = 0;
+            expensesByDate[e.date] += e.amount;
+        });
+
+        const today = new Date();
+        const offset = today.getTimezoneOffset() * 60000;
+        const localToday = new Date(today.getTime() - offset);
+        const todayStr = localToday.toISOString().split('T')[0];
+        
+        if (expensesByDate[todayStr] > dailyBudget) {
+            currentStreak = 0;
+        } else {
+            let d = new Date(localToday);
+            d.setDate(d.getDate() - 1);
+            
+            let userCreatedDate = new Date(currentUser.createdAt);
+            const createdOffset = userCreatedDate.getTimezoneOffset() * 60000;
+            const localCreated = new Date(userCreatedDate.getTime() - createdOffset);
+            localCreated.setHours(0,0,0,0);
+            
+            while (d >= localCreated) {
+                let dStr = d.toISOString().split('T')[0];
+                let spent = expensesByDate[dStr] || 0;
+                if (spent <= dailyBudget) {
+                    currentStreak++;
+                } else {
+                    break;
+                }
+                d.setDate(d.getDate() - 1);
+            }
+        }
+
+        const milestones = currentUser.milestonesAchieved || [];
+        let newMilestone = null;
+        let milestoneData = null;
+
+        if (currentStreak >= 30 && !milestones.includes(30)) {
+            newMilestone = 30;
+            milestoneData = { icon: '🏆', title: 'LEGEND!', msg: '30 day streak!' };
+        } else if (currentStreak >= 15 && !milestones.includes(15)) {
+            newMilestone = 15;
+            milestoneData = { icon: '👑', title: 'Half month!', msg: 'Savio is proud of you!' };
+        } else if (currentStreak >= 7 && !milestones.includes(7)) {
+            newMilestone = 7;
+            milestoneData = { icon: '🔥', title: 'One week streak!', msg: 'You are on fire!' };
+        } else if (currentStreak >= 3 && !milestones.includes(3)) {
+            newMilestone = 3;
+            milestoneData = { icon: '🔥', title: 'Great start!', msg: 'Keep going!' };
+        }
+
+        if (newMilestone) {
+            milestones.push(newMilestone);
+            db.collection("users").doc(currentUser.uid).update({ milestonesAchieved: milestones });
+            currentUser.milestonesAchieved = milestones;
+            showMilestoneAlert(milestoneData.icon, milestoneData.title, milestoneData.msg);
+        }
+
+        // Update Streak UI
+        const streakTitle = document.getElementById('dash-streak-title');
+        const streakSub = document.getElementById('dash-streak-sub');
+        if (currentStreak === 0) {
+            streakTitle.innerText = "Start your streak today!";
+            streakTitle.style.color = "var(--text-main)";
+        } else {
+            streakTitle.innerText = `${currentStreak} Day Streak!`;
+            streakTitle.style.color = "var(--gold-light)";
+        }
+        streakSub.innerText = `Daily budget: ${formatCurrency(dailyBudget)}`;
+
+        // Budget Alerts Logic
+        const pct = (totalSpent / currentUser.budget) * 100;
+        let currentThreshold = 0;
+        let alertData = null;
+
+        const formattedRemaining = formatCurrency(remaining > 0 ? remaining : 0);
+
+        if (pct >= 100) {
+            currentThreshold = 100;
+            alertData = { icon: '💀', title: 'Budget Finished!', msg: 'You are now overspending.', badge: 'Over Budget' };
+        } else if (pct >= 95) {
+            currentThreshold = 95;
+            alertData = { icon: '❌', title: 'Almost Broke!', msg: `Only ${formattedRemaining} left.`, badge: 'Critical' };
+        } else if (pct >= 80) {
+            currentThreshold = 80;
+            alertData = { icon: '🚨', title: 'Only 20% Left!', msg: 'Spend carefully.', badge: 'Warning' };
+        } else if (pct >= 50) {
+            currentThreshold = 50;
+            alertData = { icon: '⚠️', title: 'Half Budget Gone!', msg: `${formattedRemaining} remaining.`, badge: '50% Spent' };
+        }
+
+        // Update badge
+        const badge = document.getElementById('budget-warning-badge');
+        const badgeText = document.getElementById('budget-warning-text');
+        if (currentThreshold >= 50) {
+            badge.style.display = 'block';
+            badgeText.innerText = alertData.badge;
+            if (currentThreshold >= 95) {
+                badge.style.background = 'var(--danger)';
+                badge.style.boxShadow = '0 0 10px rgba(255,68,68,0.5)';
+                badge.style.color = '#fff';
+                badge.style.border = 'none';
+            } else {
+                badge.style.background = 'rgba(212, 175, 55, 0.2)';
+                badge.style.border = '1px solid var(--gold-primary)';
+                badge.style.color = 'var(--gold-primary)';
+                badge.style.boxShadow = '0 0 10px rgba(212, 175, 55, 0.2)';
+            }
+        } else {
+            badge.style.display = 'none';
+        }
+
+        if (lastAlertedThreshold === -1) {
+            lastAlertedThreshold = currentThreshold; // Initialize on first load
+        } else if (currentThreshold > lastAlertedThreshold) {
+            lastAlertedThreshold = currentThreshold;
+            showBudgetAlert(alertData.icon, alertData.title, alertData.msg);
+        } else if (currentThreshold < lastAlertedThreshold) {
+            lastAlertedThreshold = currentThreshold;
+        }
+
+        document.getElementById('dash-balance').innerText = formatCurrency(remaining);
+        document.getElementById('dash-balance').style.color = remaining < 0 ? 'var(--danger)' : 'var(--gold-light)';
+        document.getElementById('dash-progress').style.width = `${progressPct}%`;
+        document.getElementById('dash-progress').style.background = progressPct > 90 ? 'var(--danger)' : 'var(--gold-primary)';
+        document.getElementById('dash-spent-text').innerText = `${formatCurrency(totalSpent)} spent of ${formatCurrency(currentUser.budget)}`;
+
+        // Render recent expenses
+        const list = document.getElementById('recent-expenses-list');
+        list.innerHTML = '';
+        const recent = [...expenses].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 3);
+        
+        if(recent.length === 0) {
+            list.innerHTML = '<p class="text-muted text-center">No expenses yet.</p>';
+        } else {
+            recent.forEach(exp => {
+                const iconMap = { 'Food': 'fa-burger', 'Travel': 'fa-bus', 'Study': 'fa-book', 'Shopping': 'fa-bag-shopping', 'Entertainment': 'fa-film', 'Health': 'fa-notes-medical', 'Other': 'fa-receipt', 'Snacks': 'fa-cookie' };
+                list.innerHTML += `
+                    <div class="expense-item">
+                        <div style="display: flex; align-items: center;">
+                            <div class="expense-icon"><i class="fa-solid ${iconMap[exp.category] || 'fa-receipt'}"></i></div>
+                            <div>
+                                <div style="font-weight: 600;">${exp.category}</div>
+                                <div class="text-muted" style="font-size: 0.8rem;">${exp.date} ${exp.note ? '• '+exp.note : ''}</div>
+                            </div>
+                        </div>
+                        <div style="font-weight: 700; color: var(--text-main);">- ${formatCurrency(exp.amount)}</div>
+                    </div>
+                `;
+            });
+        }
+
+        // Fetch AI Tip if not already fetched today
+        fetchAITip(remaining, totalSpent);
+    }
+
+    // --- GOALS LOGIC ---
+    function showAddGoalModal() { document.getElementById('add-goal-form').style.display = 'block'; }
+    function hideAddGoalModal() { document.getElementById('add-goal-form').style.display = 'none'; }
+    
+    async function saveGoal() {
+        const emoji = document.getElementById('goal-emoji').value || '🎯';
+        const name = document.getElementById('goal-name').value;
+        const target = parseFloat(document.getElementById('goal-target').value);
+        const date = document.getElementById('goal-date').value;
+        if(!name || !target) return alert("Fill required fields");
+        
+        showLoading(true);
+        try {
+            await db.collection("users").doc(currentUser.uid).collection("goals").add({
+                emoji, name, target, saved: 0, date: date || null, createdAt: new Date().toISOString()
+            });
+            document.getElementById('goal-emoji').value = '';
+            document.getElementById('goal-name').value = '';
+            document.getElementById('goal-target').value = '';
+            document.getElementById('goal-date').value = '';
+            hideAddGoalModal();
+            showLoading(false);
+        } catch (error) {
+            showLoading(false);
+            alert("Failed to save goal: " + error.message);
+        }
+    }
+
+    function renderGoals() {
+        const list = document.getElementById('goals-list');
+        list.innerHTML = '';
+        goals.forEach(g => {
+            const pct = Math.min((g.saved / g.target) * 100, 100);
+            list.innerHTML += `
+                <div class="card">
+                    <div class="flex-between mb-2">
+                        <div style="font-weight: 600; font-size: 1.1rem;">${g.emoji} ${g.name}</div>
+                        <div class="text-gold">${formatCurrency(g.saved)} / ${formatCurrency(g.target)}</div>
+                    </div>
+                    <div style="width: 100%; height: 8px; background: #333; border-radius: 4px; overflow: hidden;">
+                        <div style="height: 100%; background: var(--gold-primary); width: ${pct}%;"></div>
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    // --- REPORT & CHART ---
+    function generateReport() {
+        const ctx = document.getElementById('expenseChart').getContext('2d');
+        const categoryTotals = {};
+        let totalAmount = 0;
+        expenses.forEach(e => { 
+            categoryTotals[e.category] = (categoryTotals[e.category] || 0) + e.amount; 
+            totalAmount += e.amount;
+        });
+        
+        const labels = Object.keys(categoryTotals);
+        const data = Object.values(categoryTotals);
+
+        // Calculate percentages for labels
+        const labelsWithPercentages = labels.map((label, index) => {
+            const percentage = totalAmount > 0 ? Math.round((data[index] / totalAmount) * 100) : 0;
+            return `${label} ${percentage}%`;
+        });
+
+        if(chartInstance) chartInstance.destroy();
+        
+        Chart.defaults.color = '#888';
+        
+        // Color mapping
+        const colorMap = {
+            'Food': '#FFD700',
+            'Snacks': '#FF8C00',
+            'Transport': '#00BCD4',
+            'Travel': '#00BCD4', // Fallback if Travel is used instead of Transport
+            'Shopping': '#9C27B0',
+            'Entertainment': '#E91E63',
+            'Study': '#4CAF50',
+            'Health': '#F44336',
+            'Other': '#9E9E9E'
+        };
+        
+        const backgroundColors = labels.map(label => colorMap[label] || '#9E9E9E');
+
+        // Register datalabels plugin
+        Chart.register(ChartDataLabels);
+
+        chartInstance = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: labelsWithPercentages.length ? labelsWithPercentages : ['No Data 0%'],
+                datasets: [{
+                    data: data.length ? data : [1],
+                    backgroundColor: data.length ? backgroundColors : ['#333'],
+                    borderColor: '#141414', // Match card background
+                    borderWidth: 3,
+                    hoverOffset: 4
+                }]
+            },
+            options: { 
+                cutout: '65%', 
+                maintainAspectRatio: false,
+                plugins: { 
+                    legend: { 
+                        position: 'right', 
+                        labels: { 
+                            color: '#fff',
+                            font: { size: 12 },
+                            padding: 15
+                        } 
+                    },
+                    datalabels: {
+                        color: '#fff',
+                        font: {
+                            weight: 'bold',
+                            size: 11
+                        },
+                        formatter: (value, context) => {
+                            if (totalAmount === 0 || data.length === 0) return '';
+                            const percentage = Math.round((value / totalAmount) * 100);
+                            return percentage > 5 ? `${percentage}%` : ''; // Only show if > 5% to avoid clutter
+                        },
+                        textShadowBlur: 4,
+                        textShadowColor: 'rgba(0,0,0,0.8)'
+                    }
+                } 
+            }
+        });
+
+        fetchAIReportSummary(categoryTotals);
+    }
+
+    // --- GEMINI AI INTEGRATION ---
+    async function callGeminiAPI(promptText) {
+        try {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
+            const response = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: promptText }] }] })
+            });
+            const data = await response.json();
+            if(data.error) throw new Error(data.error.message);
+            return data.candidates[0].content.parts[0].text;
+        } catch (error) {
+            console.error("Gemini API Error:", error);
+            return "I'm currently offline. Please check your API key or internet connection.";
+        }
+    }
+
+    async function fetchAITip(remaining, spent) {
+        const tipEl = document.getElementById('ai-daily-tip');
+        if(tipEl.innerText !== "Loading your personalized financial tip...") return; // Already loaded
+        
+        const prompt = `You are Savio, a friendly Indian student buddy. The user has a budget of ₹${currentUser.budget}, spent ₹${spent}, and has ₹${remaining} left. Give a casual, 1-sentence financial tip using Indian college context (like chai, auto, mess food).`;
+        const reply = await callGeminiAPI(prompt);
+        tipEl.innerText = reply;
+    }
+
+    async function fetchAIReportSummary(categoryTotals) {
+        const summaryEl = document.getElementById('ai-report-summary');
+        summaryEl.innerText = "Analyzing your spending patterns...";
+        
+        const prompt = `You are Savio, a friendly Indian student buddy. Analyze this monthly spending data: ${JSON.stringify(categoryTotals)}. Total budget: ₹${currentUser?.budget}. Give a casual, max 3-sentence summary of their spending and one tip to save money. Use Indian college context (like chai, swiggy, auto).`;
+        const reply = await callGeminiAPI(prompt);
+        summaryEl.innerText = reply;
+    }
+
+    async function sendChatMessage() {
+        const input = document.getElementById('chat-input');
+        const text = input.value.trim();
+        if(!text) return;
+        
+        const chatBox = document.getElementById('chat-messages');
+        chatBox.innerHTML += `<div class="message msg-user">${text}</div>`;
+        input.value = '';
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        // Add loading indicator
+        const loadingId = 'loading-' + Date.now();
+        chatBox.innerHTML += `<div id="${loadingId}" class="message msg-ai"><i class="fa-solid fa-ellipsis fa-fade"></i></div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        const context = `Context: User budget is ₹${currentUser?.budget}. Total spent: ₹${expenses.reduce((a,b)=>a+b.amount,0)}. Recent expenses: ${JSON.stringify(expenses.slice(-3))}. `;
+        const prompt = `You are Savio, a friendly Indian student buddy. ${context} User asks: "${text}". Reply in a casual, friendly tone like talking to a friend. Use Indian college context (like chai, auto, mess food). Maximum 3 sentences.`;
+        
+        const reply = await callGeminiAPI(prompt);
+        
+        document.getElementById(loadingId).remove();
+        // Simple markdown to HTML for bold text
+        const formattedReply = reply.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+        chatBox.innerHTML += `<div class="message msg-ai">${formattedReply}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    // --- VISUAL EFFECTS ---
+    function createParticles() {
+        const container = document.getElementById('particles');
+        for(let i=0; i<15; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle';
+            p.style.left = Math.random() * 100 + '%';
+            p.style.width = Math.random() * 4 + 2 + 'px';
+            p.style.height = p.style.width;
+            p.style.animationDuration = Math.random() * 10 + 10 + 's';
+            p.style.animationDelay = Math.random() * 5 + 's';
+            container.appendChild(p);
+        }
+    }
+</script>
+</body>
+</html>
