@@ -171,11 +171,11 @@
         }
 
         /* Bottom Navigation */
-        #bottom-nav { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(20, 20, 20, 0.95); backdrop-filter: blur(10px); border-top: 1px solid rgba(212, 175, 55, 0.2); display: none; justify-content: space-around; padding: 12px 0; z-index: 10; }
-        .nav-item { color: var(--text-muted); text-align: center; font-size: 1.2rem; cursor: pointer; transition: color 0.3s; flex: 1; }
+        #bottom-nav { position: absolute; bottom: 0; left: 0; width: 100%; background: #000000; border-top: 1px solid rgba(212, 175, 55, 0.2); display: none; justify-content: space-around; padding: 12px 0; z-index: 10; }
+        .nav-item { color: var(--gold-primary); text-align: center; font-size: 1.2rem; cursor: pointer; transition: all 0.3s; flex: 1; opacity: 0.7; }
         .nav-item span { display: block; font-size: 0.7rem; margin-top: 4px; }
-        .nav-item.active { color: var(--gold-primary); text-shadow: 0 0 10px var(--gold-glow); }
-        .nav-fab { background: linear-gradient(135deg, var(--gold-primary), #B8860B); color: #000; width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; margin-top: -25px; box-shadow: 0 5px 15px var(--gold-glow); border: 3px solid var(--bg-dark); }
+        .nav-item.active { opacity: 1; text-shadow: 0 0 10px var(--gold-glow); }
+        .nav-fab { background: linear-gradient(135deg, var(--gold-primary), #B8860B); color: #000; width: 50px; height: 50px; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-size: 1.5rem; margin-top: -25px; box-shadow: 0 5px 15px var(--gold-glow); border: 3px solid #000000; opacity: 1 !important; }
 
         /* Dashboard Specifics */
         .balance-card { text-align: center; padding: 30px 20px; background: linear-gradient(180deg, rgba(212,175,55,0.1) 0%, rgba(20,20,20,0) 100%); border-radius: 24px; border: 1px solid rgba(212,175,55,0.2); }
