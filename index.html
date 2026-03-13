@@ -290,8 +290,7 @@
         <div style="text-align: center; margin: 20px 0;">
             <span class="text-muted">or continue with</span>
         </div>
-        <button class="btn-outline"><i class="fa-brands fa-google"></i> Google</button>
-        <button class="btn-outline"><i class="fa-brands fa-apple"></i> Apple</button>
+        <button class="btn-outline" onclick="handleGoogleLogin()"><i class="fa-brands fa-google"></i> Google</button>
         <p class="text-center mt-2 text-muted" style="text-align: center;">Don't have an account? <span class="text-gold" style="cursor: pointer;" onclick="navTo('signup-screen')">Sign Up</span></p>
     </div>
 
@@ -363,15 +362,18 @@
             <div style="width: 100%; height: 6px; background: #333; border-radius: 3px; margin-top: 15px; overflow: hidden;">
                 <div id="dash-progress" style="height: 100%; background: var(--gold-primary); width: 0%;"></div>
             </div>
-            <p class="text-muted" style="font-size: 0.8rem; margin-top: 8px;" id="dash-spent-text">₹0 spent of ₹0</p>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 8px;">
+                <p class="text-muted" style="font-size: 0.8rem; margin: 0;" id="dash-spent-text">₹0 spent of ₹0</p>
+                <button onclick="openBudgetModal()" style="background: none; border: none; color: var(--gold-primary); cursor: pointer; font-size: 0.8rem; display: flex; align-items: center; gap: 5px;"><i class="fa-solid fa-pen"></i> Edit</button>
+            </div>
         </div>
 
         <div class="card" style="background: linear-gradient(45deg, #1a1a1a, #2a2a2a); border-left: 4px solid var(--gold-primary);">
             <div class="flex-between">
-                <h3 style="font-size: 1rem;"><i class="fa-solid fa-lightbulb text-gold"></i> AI Daily Tip</h3>
-                <i class="fa-solid fa-sparkles text-gold"></i>
+                <h3 style="font-size: 1rem;"><i class="fa-solid fa-robot text-gold"></i> Savio's Coach Insight</h3>
+                <button class="badge" style="background: var(--gold-primary); color: #000; border: none; font-size: 0.7rem; padding: 2px 8px;" onclick="navTo('chat-screen')">Ask Savio</button>
             </div>
-            <p class="text-muted mt-2" id="ai-daily-tip" style="font-size: 0.9rem; line-height: 1.4;">Loading your personalized financial tip...</p>
+            <p class="text-muted mt-2" id="ai-daily-tip" style="font-size: 0.9rem; line-height: 1.4; font-style: italic;">"Loading your personalized financial tip..."</p>
         </div>
 
         <div class="flex-between mt-2 mb-2">
@@ -412,15 +414,20 @@
         </div>
     </div>
 
-    <!-- 6. AI Chat Screen -->
+    <!-- 6. AI Coach Screen -->
     <div id="chat-screen" class="screen">
-        <h2 class="mb-2 text-center"><i class="fa-solid fa-robot text-gold"></i> Savio AI</h2>
+        <h2 class="mb-2 text-center"><i class="fa-solid fa-robot text-gold"></i> Savio AI Coach</h2>
         <div class="card" style="flex: 1; display: flex; flex-direction: column; height: calc(100vh - 180px); padding: 10px;">
             <div id="chat-messages">
-                <div class="message msg-ai">Hello! I'm Savio, your AI financial advisor. Ask me anything about your budget, savings, or spending habits!</div>
+                <div class="message msg-ai">Hello! I'm Savio, your AI financial buddy. Ask me anything about your budget, or try one of these:</div>
+                <div id="quick-actions" style="display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0;">
+                    <button class="badge" style="background: rgba(212,175,55,0.1); border: 1px solid var(--gold-primary); color: var(--gold-light); cursor: pointer;" onclick="setChatInput('Analyze my spending patterns')">Analyze spending</button>
+                    <button class="badge" style="background: rgba(212,175,55,0.1); border: 1px solid var(--gold-primary); color: var(--gold-light); cursor: pointer;" onclick="setChatInput('How can I save ₹500 this month?')">Save ₹500</button>
+                    <button class="badge" style="background: rgba(212,175,55,0.1); border: 1px solid var(--gold-primary); color: var(--gold-light); cursor: pointer;" onclick="setChatInput('Roast my recent expenses')">Roast me</button>
+                </div>
             </div>
             <div class="chat-input-area">
-                <input type="text" id="chat-input" placeholder="Ask about your finances...">
+                <input type="text" id="chat-input" placeholder="Ask Savio about your budget...">
                 <button onclick="sendChatMessage()"><i class="fa-solid fa-paper-plane"></i></button>
             </div>
         </div>
@@ -471,12 +478,27 @@
         <div class="nav-item" onclick="navTo('report-screen', this)"><i class="fa-solid fa-chart-pie"></i><span>Report</span></div>
         <div class="nav-item nav-fab" onclick="navTo('add-expense-screen', this)"><i class="fa-solid fa-plus"></i></div>
         <div class="nav-item" onclick="navTo('goals-screen', this)"><i class="fa-solid fa-bullseye"></i><span>Goals</span></div>
-        <div class="nav-item" onclick="navTo('chat-screen', this)"><i class="fa-solid fa-comment-dots"></i><span>Chat</span></div>
+        <div class="nav-item" onclick="navTo('chat-screen', this)"><i class="fa-solid fa-robot"></i><span>Coach</span></div>
     </div>
 
     <!-- Loading Overlay -->
     <div id="loading-overlay">
         <div class="spinner"></div>
+    </div>
+
+    <!-- Budget Alert Popup -->
+    <div id="budget-edit-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); z-index: 250; display: none; justify-content: center; align-items: center; opacity: 0; transition: opacity 0.3s ease; backdrop-filter: blur(5px);">
+        <div class="card" style="width: 85%; transform: scale(0.9); transition: transform 0.3s ease; border: 1px solid var(--gold-primary); box-shadow: 0 0 30px rgba(212, 175, 55, 0.2);" id="budget-edit-box">
+            <div class="flex-between mb-2">
+                <h2 style="color: var(--gold-light); margin: 0; font-size: 1.5rem;">Edit Budget</h2>
+                <i class="fa-solid fa-times" style="cursor: pointer; font-size: 1.5rem; color: var(--text-muted);" onclick="closeBudgetModal()"></i>
+            </div>
+            <div class="form-group" style="margin-top: 20px;">
+                <label>New Monthly Budget (₹)</label>
+                <input type="number" id="edit-budget-input" placeholder="Enter new budget" style="font-size: 1.2rem; padding: 15px;">
+            </div>
+            <button class="btn-primary" onclick="saveNewBudget()" style="width: 100%; font-weight: bold; letter-spacing: 1px; margin-top: 10px;">Save Changes</button>
+        </div>
     </div>
 
     <!-- Budget Alert Popup -->
@@ -532,6 +554,8 @@
 
     // --- CONFIGURATION ---
     // User provided Gemini API Key
+    // WARNING: Hardcoding API keys in client-side code is a security risk.
+    // This is done explicitly for Netlify static hosting as requested.
     const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
     
     // --- STATE MANAGEMENT ---
@@ -547,14 +571,19 @@
     window.navTo = navTo;
     window.togglePassword = togglePassword;
     window.handleLogin = handleLogin;
+    window.handleGoogleLogin = handleGoogleLogin;
     window.handleSignup = handleSignup;
     window.handleLogout = handleLogout;
     window.saveExpense = saveExpense;
     window.showAddGoalModal = showAddGoalModal;
     window.hideAddGoalModal = hideAddGoalModal;
     window.saveGoal = saveGoal;
+    window.setChatInput = setChatInput;
     window.sendChatMessage = sendChatMessage;
     window.closeBudgetAlert = closeBudgetAlert;
+    window.openBudgetModal = openBudgetModal;
+    window.closeBudgetModal = closeBudgetModal;
+    window.saveNewBudget = saveNewBudget;
     window.selectObOption = selectObOption;
     window.closeMilestoneAlert = closeMilestoneAlert;
     window.toggleRoastMode = toggleRoastMode;
@@ -564,12 +593,41 @@
     let authResolved = false;
     let splashDone = false;
 
+    // Handle Google Redirect Result
+    auth.getRedirectResult().then((result) => {
+        if (result && result.user) {
+            console.log("Google Redirect Sign-In Success");
+        }
+    }).catch((error) => {
+        console.error("Google Redirect Error:", error);
+        // Some browsers might trigger errors on page load if no redirect happened
+        if (error.code && error.code !== 'auth/no-recent-redirect-any-more') {
+            alert("Google Sign-In Error: " + error.message);
+        }
+    });
+
     auth.onAuthStateChanged(async (user) => {
         if (user) {
             const userDoc = await db.collection("users").doc(user.uid).get();
             if (userDoc.exists) {
                 currentUser = { uid: user.uid, ...userDoc.data() };
                 setupRealtimeListeners(user.uid);
+            } else {
+                // New user (e.g. from Google Login)
+                const defaultData = {
+                    name: user.displayName || "Student",
+                    budget: 5000,
+                    createdAt: new Date().toISOString(),
+                    onboardingCompleted: false,
+                    roastMode: true
+                };
+                try {
+                    await db.collection("users").doc(user.uid).set(defaultData);
+                    currentUser = { uid: user.uid, ...defaultData };
+                    setupRealtimeListeners(user.uid);
+                } catch (e) {
+                    console.error("Error creating user doc", e);
+                }
             }
         } else {
             currentUser = null;
@@ -689,6 +747,18 @@
             } else {
                 showLoginError("Incorrect password. Please try again");
             }
+        }
+    }
+
+    async function handleGoogleLogin() {
+        const provider = new firebase.auth.GoogleAuthProvider();
+        showLoading(true);
+        try {
+            await auth.signInWithRedirect(provider);
+            // Page will redirect, no need to showLoading(false) here
+        } catch (error) {
+            showLoading(false);
+            alert("Google Sign-In Failed: " + error.message);
         }
     }
 
@@ -856,6 +926,52 @@
         setTimeout(() => {
             overlay.style.display = 'none';
         }, 300);
+    }
+
+    function openBudgetModal() {
+        const overlay = document.getElementById('budget-edit-overlay');
+        const box = document.getElementById('budget-edit-box');
+        document.getElementById('edit-budget-input').value = currentUser.budget;
+        
+        overlay.style.display = 'flex';
+        // Trigger reflow
+        void overlay.offsetWidth;
+        overlay.style.opacity = '1';
+        box.style.transform = 'scale(1)';
+    }
+
+    function closeBudgetModal() {
+        const overlay = document.getElementById('budget-edit-overlay');
+        const box = document.getElementById('budget-edit-box');
+        
+        overlay.style.opacity = '0';
+        box.style.transform = 'scale(0.9)';
+        setTimeout(() => {
+            overlay.style.display = 'none';
+        }, 300);
+    }
+
+    async function saveNewBudget() {
+        const newBudget = parseFloat(document.getElementById('edit-budget-input').value);
+        if (isNaN(newBudget) || newBudget <= 0) {
+            alert("Please enter a valid budget amount.");
+            return;
+        }
+        
+        try {
+            showLoading(true);
+            await db.collection('users').doc(currentUser.uid).update({
+                budget: newBudget
+            });
+            currentUser.budget = newBudget;
+            updateDashboard();
+            closeBudgetModal();
+        } catch (error) {
+            console.error("Error updating budget:", error);
+            alert("Failed to update budget. Please try again.");
+        } finally {
+            showLoading(false);
+        }
     }
 
     function showMilestoneAlert(icon, title, msg) {
@@ -1264,8 +1380,10 @@
         
         const backgroundColors = labels.map(label => colorMap[label] || '#9E9E9E');
 
-        // Register datalabels plugin
-        Chart.register(ChartDataLabels);
+        // Register datalabels plugin once
+        if (typeof ChartDataLabels !== 'undefined' && !Chart.registry.plugins.get('datalabels')) {
+            Chart.register(ChartDataLabels);
+        }
 
         chartInstance = new Chart(ctx, {
             type: 'doughnut',
@@ -1321,7 +1439,7 @@
             const ai = new GoogleGenAI({ apiKey: GEMINI_API_KEY });
             const response = await ai.models.generateContent({
                 model: "gemini-3-flash-preview",
-                contents: promptText,
+                contents: [{ parts: [{ text: promptText }] }],
             });
             return response.text;
         } catch (error) {
@@ -1337,7 +1455,22 @@
         const tipEl = document.getElementById('ai-daily-tip');
         if(tipEl.innerText !== "Loading your personalized financial tip...") return; // Already loaded
         
-        const prompt = `You are Savio, a friendly Indian student buddy. The user has a budget of ₹${currentUser.budget}, spent ₹${spent}, and has ₹${remaining} left. Give a casual, 1-sentence financial tip using Indian college context (like chai, auto, mess food).`;
+        // Find top spending category
+        const categoryTotals = {};
+        expenses.forEach(e => {
+            categoryTotals[e.category] = (categoryTotals[e.category] || 0) + e.amount;
+        });
+        const topCategory = Object.entries(categoryTotals).sort((a,b) => b[1] - a[1])[0]?.[0] || 'general';
+
+        const prompt = `You are Savio, a friendly Indian student buddy. 
+Context:
+- Budget: ₹${currentUser.budget}
+- Spent: ₹${spent}
+- Remaining: ₹${remaining}
+- Top spending category: ${topCategory}
+
+Give a casual, 1-sentence financial tip or observation using Indian college context (like chai, auto, mess food, canteen, swiggy). If they are doing well, encourage them. If they are overspending, give a funny but helpful warning.`;
+        
         const reply = await callGeminiAPI(prompt);
         tipEl.innerText = reply;
     }
@@ -1346,9 +1479,19 @@
         const summaryEl = document.getElementById('ai-report-summary');
         summaryEl.innerText = "Analyzing your spending patterns...";
         
-        const prompt = `You are Savio, a friendly Indian student buddy. Analyze this monthly spending data: ${JSON.stringify(categoryTotals)}. Total budget: ₹${currentUser?.budget}. Give a casual, max 3-sentence summary of their spending and one tip to save money. Use Indian college context (like chai, swiggy, auto).`;
+        // Convert categoryTotals to a simple string to avoid potential circular reference issues with JSON.stringify
+        const summaryData = Object.entries(categoryTotals)
+            .map(([cat, amt]) => `${cat}: ₹${amt}`)
+            .join(', ');
+            
+        const prompt = `You are Savio, a friendly Indian student buddy. Analyze this monthly spending data: ${summaryData}. Total budget: ₹${currentUser?.budget}. Give a casual, max 3-sentence summary of their spending and one tip to save money. Use Indian college context (like chai, swiggy, auto).`;
         const reply = await callGeminiAPI(prompt);
         summaryEl.innerText = reply;
+    }
+
+    function setChatInput(text) {
+        document.getElementById('chat-input').value = text;
+        sendChatMessage();
     }
 
     async function sendChatMessage() {
@@ -1366,8 +1509,32 @@
         chatBox.innerHTML += `<div id="${loadingId}" class="message msg-ai"><i class="fa-solid fa-ellipsis fa-fade"></i></div>`;
         chatBox.scrollTop = chatBox.scrollHeight;
 
-        const context = `Context: User budget is ₹${currentUser?.budget}. Total spent: ₹${expenses.reduce((a,b)=>a+b.amount,0)}. Recent expenses: ${JSON.stringify(expenses.slice(-3))}. `;
-        const prompt = `You are Savio, a friendly Indian student buddy. ${context} User asks: "${text}". Reply in a casual, friendly tone like talking to a friend. Use Indian college context (like chai, auto, mess food). Maximum 3 sentences.`;
+        // Calculate context data
+        const totalSpent = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+        const remaining = (currentUser?.budget || 0) - totalSpent;
+        
+        // Get 5 most recent expenses, sorted by date
+        const recentExpenses = [...expenses]
+            .sort((a, b) => new Date(b.date) - new Date(a.date))
+            .slice(0, 5)
+            .map(e => `- ₹${e.amount} on ${e.category} (${e.date})${e.note ? ': ' + e.note : ''}`)
+            .join('\n');
+        
+        const context = `
+User Context:
+- Monthly Budget: ₹${currentUser?.budget}
+- Total Spent So Far: ₹${totalSpent}
+- Remaining Balance: ₹${remaining}
+- Recent Expenses:
+${recentExpenses || 'No expenses recorded yet.'}
+`;
+        
+        const prompt = `You are Savio, a friendly Indian student buddy. 
+${context}
+
+User asks: "${text}"
+
+Reply in a casual, friendly tone like talking to a friend. Use Indian college context (like chai, auto, mess food, canteen). Maximum 3 sentences. Be helpful but keep it light.`;
         
         const reply = await callGeminiAPI(prompt);
         
@@ -1395,6 +1562,7 @@
 
     window.togglePassword = togglePassword;
     window.handleLogin = handleLogin;
+    window.handleGoogleLogin = handleGoogleLogin;
     window.navTo = navTo;
     window.handleSignup = handleSignup;
     window.toggleRoastMode = toggleRoastMode;
@@ -1405,6 +1573,9 @@
     window.hideAddGoalModal = hideAddGoalModal;
     window.saveGoal = saveGoal;
     window.closeBudgetAlert = closeBudgetAlert;
+    window.openBudgetModal = openBudgetModal;
+    window.closeBudgetModal = closeBudgetModal;
+    window.saveNewBudget = saveNewBudget;
     window.closeMilestoneAlert = closeMilestoneAlert;
     window.closeRoastAlert = closeRoastAlert;
     window.selectObOption = selectObOption;
