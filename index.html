@@ -332,7 +332,7 @@
     <div id="dashboard-screen" class="screen">
         <div class="flex-between mb-2">
             <div>
-                <p class="text-muted">Good Morning,</p>
+                <p id="dash-greeting" class="text-muted">Good Morning,</p>
                 <h2 id="dash-name">Student</h2>
             </div>
             <div style="display: flex; gap: 10px;">
@@ -1070,16 +1070,16 @@
         let roastTriggered = null;
 
         if (isRoastModeOn) {
-            const totalSpent = expenses.reduce((sum, exp) => sum + exp.amount, 0);
+            const totalSpent = expenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
             const newTotal = totalSpent + amount;
-            const budget = currentUser.budget;
+            const budget = Number(currentUser.budget || 0);
             
             if (totalSpent < budget && newTotal >= budget) {
                 roastTriggered = { msg: 'Game over! Wallet ne surrender kar diya! 🏳️', icon: '💀' };
             } else {
                 const today = new Date().toISOString().split('T')[0];
                 if (date === today) {
-                    const spentToday = expenses.filter(e => e.date === today).reduce((sum, e) => sum + e.amount, 0);
+                    const spentToday = expenses.filter(e => e.date === today).reduce((sum, e) => sum + Number(e.amount), 0);
                     if (spentToday < budget * 0.5 && (spentToday + amount) >= budget * 0.5) {
                         roastTriggered = { msg: 'Ek hi din mein aadha budget? Bhai slow down! 😂', icon: '💸' };
                     }
@@ -1087,7 +1087,7 @@
             }
             
             if (!roastTriggered) {
-                const catSpent = expenses.filter(e => e.category === category).reduce((sum, e) => sum + e.amount, 0);
+                const catSpent = expenses.filter(e => e.category === category).reduce((sum, e) => sum + Number(e.amount), 0);
                 const threshold = budget * 0.25;
                 if (catSpent < threshold && (catSpent + amount) >= threshold) {
                     if (category === 'Food') roastTriggered = { msg: 'Bhai itna khana? Pet hai ya black hole? 😂', icon: '🍔' };
@@ -1128,14 +1128,22 @@
         if(!currentUser) return;
         document.getElementById('dash-name').innerText = currentUser.name;
         
+        // Dynamic Greeting
+        const hour = new Date().getHours();
+        let greeting = 'Good Evening';
+        if (hour >= 5 && hour < 12) greeting = 'Good Morning';
+        else if (hour >= 12 && hour < 17) greeting = 'Good Afternoon';
+        document.getElementById('dash-greeting').innerText = greeting + ',';
+
         updateRoastToggleUI();
 
-        const totalSpent = expenses.reduce((sum, exp) => sum + exp.amount, 0);
-        const remaining = currentUser.budget - totalSpent;
-        const progressPct = Math.min((totalSpent / currentUser.budget) * 100, 100);
+        const totalSpent = expenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
+        const budget = Number(currentUser.budget || 0);
+        const remaining = budget - totalSpent;
+        const progressPct = Math.min((totalSpent / (budget || 1)) * 100, 100);
 
         // Daily Streak Logic
-        const dailyBudget = currentUser.budget / 30;
+        const dailyBudget = (budget || 1) / 30;
         let currentStreak = 0;
         
         const expensesByDate = {};
@@ -1427,7 +1435,13 @@
             }
         });
 
-        fetchAIReportSummary(categoryTotals);
+        // Ensure categoryTotals is a clean, plain object
+        const cleanCategoryTotals = {};
+        Object.keys(categoryTotals).forEach(key => {
+            cleanCategoryTotals[key] = Number(categoryTotals[key]);
+        });
+
+        fetchAIReportSummary(cleanCategoryTotals);
     }
 
     // --- GEMINI AI INTEGRATION ---
@@ -1484,7 +1498,7 @@ Give a casual, 1-sentence financial tip or observation using Indian college cont
             .map(([cat, amt]) => `${cat}: ₹${amt}`)
             .join(', ');
             
-        const prompt = `You are Savio, a friendly Indian student buddy. Analyze this monthly spending data: ${summaryData}. Total budget: ₹${currentUser?.budget}. Give a casual, max 3-sentence summary of their spending and one tip to save money. Use Indian college context (like chai, swiggy, auto).`;
+        const prompt = `You are Savio, a friendly Indian student buddy. Analyze this monthly spending data: ${summaryData}. Total budget: ₹${currentUser?.budget || 0}. Give a casual, max 3-sentence summary of their spending and one tip to save money. Use Indian college context (like chai, swiggy, auto).`;
         const reply = await callGeminiAPI(prompt);
         summaryEl.innerText = reply;
     }
@@ -1510,19 +1524,20 @@ Give a casual, 1-sentence financial tip or observation using Indian college cont
         chatBox.scrollTop = chatBox.scrollHeight;
 
         // Calculate context data
-        const totalSpent = expenses.reduce((sum, exp) => sum + exp.amount, 0);
-        const remaining = (currentUser?.budget || 0) - totalSpent;
+        const totalSpent = expenses.reduce((sum, exp) => sum + Number(exp.amount), 0);
+        const budget = Number(currentUser?.budget || 0);
+        const remaining = budget - totalSpent;
         
         // Get 5 most recent expenses, sorted by date
         const recentExpenses = [...expenses]
-            .sort((a, b) => new Date(b.date) - new Date(a.date))
+            .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
             .slice(0, 5)
-            .map(e => `- ₹${e.amount} on ${e.category} (${e.date})${e.note ? ': ' + e.note : ''}`)
+            .map(e => `- ₹${e.amount} on ${e.category} (${e.date})${e.note ? ': ' + String(e.note) : ''}`)
             .join('\n');
         
         const context = `
 User Context:
-- Monthly Budget: ₹${currentUser?.budget}
+- Monthly Budget: ₹${budget}
 - Total Spent So Far: ₹${totalSpent}
 - Remaining Balance: ₹${remaining}
 - Recent Expenses:
