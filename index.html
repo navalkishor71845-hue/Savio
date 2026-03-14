@@ -1596,6 +1596,16 @@ Reply in a casual, friendly tone like talking to a friend. Use Indian college co
     window.closeMilestoneAlert = closeMilestoneAlert;
     window.closeRoastAlert = closeRoastAlert;
     window.selectObOption = selectObOption;
+    <script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js')
+        .then(reg => console.log('Service Worker Registered!'))
+        .catch(err => console.log('Service Worker Error: ', err));
+    });
+  }
+</script>
+
 </script>
 </body>
 </html>
